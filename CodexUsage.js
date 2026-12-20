@@ -31,7 +31,7 @@ async function getJSON(path, auth, extraHeaders = {}) {
   const headers = {
     Authorization: `Bearer ${auth.token}`,
     Accept: "application/json",
-    "Cache-Control": "no-store",
+    "Cache-Control": "no-cache, no-store",
     ...extraHeaders,
   }
   if (auth.accountId) headers["ChatGPT-Account-Id"] = auth.accountId
@@ -142,6 +142,15 @@ function line(parent, value, size, color, bold = false) {
   text.minimumScaleFactor = 0.75
 }
 
+function addRefreshControl(parent) {
+  const control = parent.addStack()
+  control.setPadding(2, 4, 2, 4)
+  line(control, "↻ Refresh", 9, "D4DCFF", true)
+  if (typeof control.setAction === "function") {
+    control.setAction("Refresh", { id: "refresh" })
+  }
+}
+
 function row(parent, left, right, leftSize, rightSize, rightColor = "B6C2D8") {
   const stack = parent.addStack()
   stack.centerAlignContent()
@@ -177,7 +186,7 @@ function bar(parent, width, percent, marker, accent) {
   parent.addImage(draw.getImage())
 }
 
-function render(snapshot, error) {
+function render(snapshot, error, retry = false) {
   const wide = config.runsInWidget && ["medium", "large", "extraLarge"].includes(config.widgetFamily)
   const widget = new ListWidget()
   widget.backgroundColor = Color.clear()
@@ -186,7 +195,9 @@ function render(snapshot, error) {
   widget.setPadding(11, sideInset, 11, sideInset)
   widget.spacing = 0
   widget.refreshAfterDate = new Date(Date.now() + 30 * minute)
-  widget.url = snapshot ? dashboard : URLScheme.forRunningScript()
+  const runURL = URLScheme.forRunningScript()
+  const separator = runURL.includes("?") ? "&" : "?"
+  widget.url = snapshot || retry ? `${runURL}${separator}refresh=1` : runURL
   const plan = snapshot?.plan ? snapshot.plan[0].toUpperCase() + snapshot.plan.slice(1) : ""
   row(widget, snapshot?.provider ?? "Codex", plan, 16, 11)
 
@@ -197,6 +208,10 @@ function render(snapshot, error) {
     message.textColor = new Color("B6C2D8")
     message.shadowColor = new Color("000000", 0.8)
     message.shadowRadius = 2
+    if (retry) {
+      widget.addSpacer(5)
+      addRefreshControl(widget)
+    }
     return widget
   }
 
@@ -230,8 +245,12 @@ function render(snapshot, error) {
   clock.useNoDateStyle()
   clock.useShortTimeStyle()
   const time = clock.string(new Date(snapshot.now))
-  const label = snapshot.label ? `${snapshot.label} · ` : ""
-  line(widget, `${label}Updated ${time}`, 9, "B6C2D8")
+  const label = snapshot.label ? ` · ${snapshot.label}` : ""
+  const footer = widget.addStack()
+  footer.centerAlignContent()
+  line(footer, `Updated ${time}${label}`, 9, "B6C2D8")
+  footer.addSpacer()
+  addRefreshControl(footer)
   return widget
 }
 
@@ -266,12 +285,16 @@ async function run() {
       const snapshot = await editCredentials(null)
       return snapshot ? render(snapshot) : null
     }
+    if (URLScheme.parameter("refresh") === "1") {
+      return render(await fetchCodex(auth))
+    }
 
     const menu = new Alert()
     menu.title = "Codex Usage"
     menu.addAction("Preview")
     menu.addAction("Replace credentials")
     menu.addDestructiveAction("Remove credentials")
+    menu.addAction("Open usage dashboard")
     menu.addCancelAction("Cancel")
     switch (await menu.presentSheet()) {
       case 0:
@@ -283,12 +306,15 @@ async function run() {
       case 2:
         Keychain.remove(key)
         return null
+      case 3:
+        Safari.open(dashboard)
+        return null
       default:
         return null
     }
   } catch (error) {
     const message = error instanceof WidgetError ? error.message : "Could not load Codex usage."
-    return render(null, message)
+    return render(null, message, config.runsInWidget)
   }
 }
 

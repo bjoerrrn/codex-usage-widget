@@ -22,7 +22,7 @@ You need Scriptable and a Codex CLI login made with **Sign in with ChatGPT**. Se
 2. Run the script in the app. Enter your **Codex access token** and, if available, its matching **ChatGPT account ID**. The account ID comes from the same login and the optional widget label is for display.
 3. Add a **small** Scriptable widget to your Home Screen, edit it and choose **Codex Usage** as the script.
 
-Run the script in Scriptable to preview it or manage credentials. Tap a working widget to open the Codex usage dashboard.
+Tap **↻ Refresh** next to the update time to fetch current quota and reset-credit data. On hosts that support Scriptable widget actions, the control refreshes in place. Otherwise, a tap opens a fresh preview in Scriptable. Run the script from the app to manage credentials or choose **Open usage dashboard**. [Scriptable widget actions](https://scriptable.app/docs/reference/widgetstack/#setactiontitle-options)
 
 The widget uses a clear background. Native wallpaper transparency requires iOS or iPadOS 27.2 or newer and a Scriptable version that supports it. The Home Screen may still draw a glass outline based on its appearance settings. [Scriptable background options](https://scriptable.app/docs/reference/listwidget/#backgroundstyle)
 
@@ -54,7 +54,7 @@ Paste the token into the secure field in Scriptable. Use a password manager if y
 | **Access denied** | Check that the token and account ID come from the same ChatGPT login and that the workspace grants access. |
 | **Reset credit · None** | ChatGPT reported zero saved reset credits. The quota reset timers still apply. |
 | **Reset credit · Unavailable** | The widget could not load reset-credit inventory. It can still show quota data. |
-| **Old countdowns** | The widget requests a refresh after 30 minutes. iOS determines the actual schedule. Check the update time or use **Preview** in Scriptable to fetch a fresh reading. |
+| **Old countdowns** | Tap **Refresh** in the widget or use **Preview** in Scriptable to fetch a fresh reading. The widget requests an automatic refresh after 30 minutes. iOS determines the actual schedule. |
 
 ## Privacy
 
