@@ -153,8 +153,7 @@ function row(parent, left, right, leftSize, rightSize, rightColor = "B6C2D8") {
   }
 }
 
-function bar(parent, percent, marker, accent) {
-  const width = 123
+function bar(parent, width, percent, marker, accent) {
   const height = 4
   const draw = new DrawContext()
   draw.size = new Size(width, height)
@@ -179,10 +178,12 @@ function bar(parent, percent, marker, accent) {
 }
 
 function render(snapshot, error) {
+  const wide = config.runsInWidget && ["medium", "large", "extraLarge"].includes(config.widgetFamily)
   const widget = new ListWidget()
   widget.backgroundColor = Color.clear()
   if (typeof widget.backgroundStyle === "string") widget.backgroundStyle = "transparent"
-  widget.setPadding(9, 9, 9, 9)
+  const sideInset = wide ? 16 : 12
+  widget.setPadding(11, sideInset, 11, sideInset)
   widget.spacing = 0
   widget.refreshAfterDate = new Date(Date.now() + 30 * minute)
   widget.url = snapshot ? dashboard : URLScheme.forRunningScript()
@@ -212,7 +213,7 @@ function render(snapshot, error) {
     const accent = window.left <= 25 ? "F8C48B" : window.name === "Weekly" ? "85DECC" : "B0BBFF"
     row(widget, window.name, `${Math.round(window.left)}% left`, 11, 14, accent)
     widget.addSpacer(2)
-    bar(widget, window.left, pace?.target ?? null, accent)
+    bar(widget, wide ? 320 : 140, window.left, pace?.target ?? null, accent)
     widget.addSpacer(2)
     let detail = reset
     if (pace?.depletion) detail += ` · ~${pace.depletion} to empty`
